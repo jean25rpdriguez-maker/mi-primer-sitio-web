@@ -1,148 +1,2353 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUTO-LAB | Simulador de Laboratorio de Mecánica Automotriz</title>
+    <!-- Three.js & OrbitControls desde CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0b0e14;
+            --bg-panel: #131822;
+            --bg-card: #1a2130;
+            --border-color: #2b3548;
+            --accent-blue: #00a8ff;
+            --accent-cyan: #00e5ff;
+            --accent-orange: #ff7b00;
+            --accent-green: #00e676;
+            --accent-red: #ff3d00;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --font-mono: 'Consolas', 'Courier New', monospace;
+        }
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/all.min.css" integrity="sha512-MV7K8+y+gLIBoVD59lQIYicR65iaqukzvf/nwasF0nqhPay5w/9lJmVM2hMDcnK1OnMGCdVK+iQrJ7lzPJQd1w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <link rel="shortcut icon" href="./logosConectar/logoConectarLabCeleste.png">
-  <link rel="stylesheet" href="./Estilos/globales.css">
-  <title>Conectar LAB</title>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER / BARRA SUPERIOR CAD */
+        header {
+            height: 54px;
+            background-color: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            color: #000;
+            font-family: var(--font-mono);
+            font-size: 16px;
+            box-shadow: 0 0 12px rgba(0, 168, 255, 0.4);
+        }
+
+        .brand-title h1 {
+            font-size: 15px;
+            letter-spacing: 1.5px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .brand-title span {
+            font-size: 11px;
+            color: var(--accent-cyan);
+            font-family: var(--font-mono);
+            display: block;
+        }
+
+        .mode-selector {
+            display: flex;
+            background: var(--bg-dark);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            gap: 4px;
+        }
+
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mode-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .mode-btn.active {
+            background: var(--accent-blue);
+            color: #fff;
+            box-shadow: 0 0 10px rgba(0, 168, 255, 0.3);
+        }
+
+        .status-badge {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            padding: 5px 10px;
+            background: rgba(0, 230, 118, 0.1);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+            color: var(--accent-green);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        /* ÁREA PRINCIPAL */
+        .workspace {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 54px);
+            position: relative;
+        }
+
+        /* PANEL IZQUIERDO: MÓDULOS Y PIEZAS */
+        .sidebar-left {
+            width: 280px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            z-index: 5;
+        }
+
+        .panel-section {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .panel-header {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .module-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .module-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px 12px;
+            border-radius: 6px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .module-btn:hover {
+            border-color: var(--accent-blue);
+            background: #20293a;
+        }
+
+        .module-btn.active {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 168, 255, 0.15);
+            color: #fff;
+        }
+
+        .module-tag {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--accent-cyan);
+        }
+
+        .parts-tree {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .part-item {
+            padding: 8px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+            transition: 0.15s;
+        }
+
+        .part-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+        }
+
+        .part-item.selected {
+            background: rgba(0, 229, 255, 0.12);
+            border-color: rgba(0, 229, 255, 0.4);
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .part-item.removed {
+            opacity: 0.4;
+            text-decoration: line-through;
+        }
+
+        /* VISOR 3D CENTRAL */
+        .viewport-container {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, #161d29 0%, #090c10 100%);
+            overflow: hidden;
+        }
+
+        #canvas-3d {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+        }
+
+        #canvas-3d:active {
+            cursor: grabbing;
+        }
+
+        /* HUD FLOTANTE EN EL VISOR */
+        .hud-top-left {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            pointer-events: none;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            background: rgba(19, 24, 34, 0.75);
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(4px);
+        }
+
+        .hud-top-left div {
+            margin-bottom: 3px;
+        }
+
+        .hud-top-left span {
+            color: var(--accent-cyan);
+        }
+
+        .hud-controls-bottom {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(19, 24, 34, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            z-index: 4;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 95%;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .control-group label {
+            color: var(--text-muted);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        input[type="range"] {
+            accent-color: var(--accent-cyan);
+            cursor: pointer;
+            width: 110px;
+        }
+
+        .tool-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .tool-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-cyan);
+        }
+
+        .tool-btn.active {
+            background: var(--accent-orange);
+            border-color: var(--accent-orange);
+            color: #000;
+        }
+
+        .tool-btn.brake-btn {
+            background: rgba(255, 61, 0, 0.15);
+            border-color: var(--accent-red);
+            color: #ff8a65;
+        }
+
+        .tool-btn.brake-btn.active {
+            background: var(--accent-red);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(255, 61, 0, 0.6);
+        }
+
+        /* BANNER DE MODO GUIADO / QUIZ SOBRE VISOR */
+        .guided-overlay {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 340px;
+            background: rgba(19, 24, 34, 0.95);
+            border: 1px solid var(--accent-cyan);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7);
+            z-index: 6;
+            display: none;
+        }
+
+        .guided-overlay.visible {
+            display: block;
+            animation: slideDown 0.25s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .guided-title {
+            font-size: 12px;
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .guided-instruction {
+            font-size: 13px;
+            line-height: 1.45;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-dark);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-green);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .quiz-opt {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .quiz-opt:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .quiz-opt.correct {
+            background: rgba(0, 230, 118, 0.2);
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .quiz-opt.wrong {
+            background: rgba(255, 61, 0, 0.2);
+            border-color: var(--accent-red);
+            color: #ff8a65;
+        }
+
+        /* PANEL DERECHO: FICHA TÉCNICA DE INGENIERÍA */
+        .sidebar-right {
+            width: 350px;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 5;
+        }
+
+        .tech-sheet-header {
+            padding: 18px;
+            background: linear-gradient(180deg, rgba(0, 168, 255, 0.12) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tech-code {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--accent-orange);
+            margin-bottom: 4px;
+        }
+
+        .tech-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .tech-desc {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .tech-body {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .tech-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .tech-card-title {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            color: var(--accent-cyan);
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .tech-card-content {
+            font-size: 12.5px;
+            line-height: 1.45;
+            color: var(--text-main);
+        }
+
+        .tech-specs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .spec-box {
+            background: var(--bg-dark);
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #222a3a;
+        }
+
+        .spec-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .spec-val {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: #fff;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .fault-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .fault-list li {
+            font-size: 12px;
+            padding-left: 14px;
+            position: relative;
+            color: #ffb74d;
+        }
+
+        .fault-list li::before {
+            content: "⚠";
+            position: absolute;
+            left: 0;
+            font-size: 10px;
+        }
+
+        /* TOOLTIP EN CURSOR 3D */
+        #hover-tooltip {
+            position: absolute;
+            pointer-events: none;
+            background: rgba(11, 14, 20, 0.92);
+            border: 1px solid var(--accent-cyan);
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            z-index: 20;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1024px) {
+            .sidebar-left { width: 220px; }
+            .sidebar-right { width: 290px; }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                height: auto;
+                flex-wrap: wrap;
+                padding: 8px 12px;
+                gap: 8px;
+            }
+            .workspace {
+                flex-direction: column;
+                height: calc(100vh - 90px);
+                overflow-y: auto;
+            }
+            .sidebar-left, .sidebar-right {
+                width: 100%;
+                height: auto;
+                max-height: 260px;
+                border: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .viewport-container {
+                min-height: 380px;
+            }
+        }
+    </style>
 </head>
-
 <body>
-  <header></header>
-  <main>
 
-    <section class="banner">
-      <div class="banner-description">
-        <h1>
-          Lorem ipsum dolor sit amet consectetur adipisicing elit. Rem,
-          officia?
-        </h1>
-        <p>
-          Lorem ipsum dolor sit amet consectetur adipisicing elit.
-          Perferendis, at minus quos a quae unde. Officiis vel quibusdam sint
-          et! Voluptatum reprehenderit temporibus fugit blanditiis molestias
-          impedit praesentium nobis obcaecati quia quibusdam facere ut harum
-          hic veniam distinctio commodi vel cum fuga, debitis soluta mollitia.
-          Accusantium nam nostrum nemo quod!
-        </p>
-      </div>
-      <img src="./logosConectar/logoConectarLabCeleste.png"   />
-    </section>
+    <header>
+        <div class="brand">
+            <div class="brand-logo">AL</div>
+            <div class="brand-title">
+                <h1>AUTO-LAB CAD 3D</h1>
+                <span>LABORATORIO DE INGENIERÍA AUTOMOTRIZ</span>
+            </div>
+        </div>
 
-    <h2 id="images" class="section-title">Imagenes</h2>
-    <section class="carrusel">
-      <div class="carrusel-img"></div>
-      <div class="carrusel-img1"></div>
-      <div class="carrusel-img2"></div>
-    </section>
+        <div class="mode-selector" id="mode-selector">
+            <button class="mode-btn active" data-mode="explore">🔍 Exploración 3D</button>
+            <button class="mode-btn" data-mode="disassemble">🔧 Desmontaje Guiado</button>
+            <button class="mode-btn" data-mode="assemble">🔩 Montaje Guiado</button>
+            <button class="mode-btn" data-mode="quiz">📋 Autoevaluación</button>
+        </div>
 
-    <h2 id="info" class="section-title">Información</h2>
-    <section class="information">
-      
-      <article class="info-card">
-        <img src="./logosConectar/logoConectarLabRosado.png"   />
-        <div>
-          <h3>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit.
-            Voluptates, dolores!
-          </h3>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Nobis nam
-            doloremque ut consequatur! Hic, minima odit reprehenderit rerum
-            quas iure itaque officia, tempora ea eos obcaecati. Ipsam quo
-            tempora modi.
-          </p>
+        <div class="status-badge">
+            <div class="status-dot"></div>
+            <span id="sim-status-text">MOTOR 3D ACTIVO</span>
         </div>
-      </article>
+    </header>
 
-      <article class="info-card reverse-flexrow">
-        <img src="./logosConectar/logoConectarLabRosado.png"   />
-        <div>
-          <h3>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit.
-            Voluptates, dolores!
-          </h3>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Nobis nam
-            doloremque ut consequatur! Hic, minima odit reprehenderit rerum
-            quas iure itaque officia, tempora ea eos obcaecati. Ipsam quo
-            tempora modi.
-          </p>
-        </div>
-      </article>
-      <article class="info-card">
-        <img src="./logosConectar/logoConectarLabRosado.png"   />
-        <div>
-          <h3>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit.
-            Voluptates, dolores!
-          </h3>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Nobis nam
-            doloremque ut consequatur! Hic, minima odit reprehenderit rerum
-            quas iure itaque officia, tempora ea eos obcaecati. Ipsam quo
-            tempora modi.
-          </p>
-        </div>
-      </article>
-      <article class="info-card reverse-flexrow">
-        <img src="./logosConectar/logoConectarLabRosado.png"   />
-        <div>
-          <h3>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit.
-            Voluptates, dolores!
-          </h3>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Nobis nam
-            doloremque ut consequatur! Hic, minima odit reprehenderit rerum
-            quas iure itaque officia, tempora ea eos obcaecati. Ipsam quo
-            tempora modi.
-          </p>
-        </div>
-      </article>
-      <article class="info-card">
-        <img src="./logosConectar/logoConectarLabRosado.png"   />
-        <div>
-          <h3>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit.
-            Voluptates, dolores!
-          </h3>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Nobis nam
-            doloremque ut consequatur! Hic, minima odit reprehenderit rerum
-            quas iure itaque officia, tempora ea eos obcaecati. Ipsam quo
-            tempora modi.
-          </p>
-        </div>
-      </article>
-      <article class="info-card reverse-flexrow">
-        <img src="./logosConectar/logoConectarLabRosado.png"   />
-        <div>
-          <h3>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit.
-            Voluptates, dolores!
-          </h3>
-          <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Nobis nam
-            doloremque ut consequatur! Hic, minima odit reprehenderit rerum
-            quas iure itaque officia, tempora ea eos obcaecati. Ipsam quo
-            tempora modi.
-          </p>
-        </div>
-      </article>
-    </section>
+    <div class="workspace">
+        <!-- PANEL IZQUIERDO -->
+        <aside class="sidebar-left">
+            <div class="panel-section">
+                <div class="panel-header">
+                    <span>Sistemas / Módulos</span>
+                    <span>5 DISPONIBLES</span>
+                </div>
+                <div class="module-list" id="module-list">
+                    <button class="module-btn active" data-module="vehicle">
+                        <span>Vehículo Completo</span>
+                        <span class="module-tag">CHASIS</span>
+                    </button>
+                    <button class="module-btn" data-module="engine">
+                        <span>Motor 4 Cilindros L4</span>
+                        <span class="module-tag">DOHC 16V</span>
+                    </button>
+                    <button class="module-btn" data-module="brakes">
+                        <span>Sistema de Frenos</span>
+                        <span class="module-tag">DISCO VENT.</span>
+                    </button>
+                    <button class="module-btn" data-module="gearbox">
+                        <span>Caja de Cambios</span>
+                        <span class="module-tag">MANUAL 5V</span>
+                    </button>
+                    <button class="module-btn" data-module="suspension">
+                        <span>Sistema de Suspensión</span>
+                        <span class="module-tag">MCPHERSON</span>
+                    </button>
+                </div>
+            </div>
 
-    <section class="contacto"></section>
-  </main>
-  <footer></footer>
+            <div class="parts-tree">
+                <div class="panel-header">
+                    <span>Árbol de Componentes</span>
+                    <span id="parts-count">0 PIEZAS</span>
+                </div>
+                <div id="parts-list-container"></div>
+            </div>
+        </aside>
+
+        <!-- VISOR 3D CENTRAL -->
+        <main class="viewport-container" id="viewport">
+            <canvas id="canvas-3d"></canvas>
+            <div id="hover-tooltip"></div>
+
+            <div class="hud-top-left">
+                <div>MÓDULO: <span id="hud-module-name">VEHÍCULO COMPLETO</span></div>
+                <div>MODO: <span id="hud-mode-name">EXPLORACIÓN LIBRE</span></div>
+                <div>CONTROLES: <span>Clic Izq: Seleccionar/Rotar | Rueda: Zoom | Clic Der: Mover</span></div>
+            </div>
+
+            <!-- PANEL FLOTANTE PARA DESMONTAJE / MONTAJE / QUIZ -->
+            <div class="guided-overlay" id="guided-overlay">
+                <div class="guided-title">
+                    <span id="guided-badge">PROCEDIMIENTO GUIADO</span>
+                    <span id="guided-step-counter">PASO 1/5</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="guided-progress"></div>
+                </div>
+                <div class="guided-instruction" id="guided-text">
+                    Haz clic sobre la pieza indicada en el visor 3D.
+                </div>
+                <div id="quiz-container" class="quiz-options" style="display:none;"></div>
+                <div style="display:flex; justify-content: flex-end; gap:8px; margin-top:10px;">
+                    <button class="tool-btn" id="btn-reset-guided" style="font-size:11px;">Reiniciar</button>
+                </div>
+            </div>
+
+            <!-- BARRA DE HERRAMIENTAS INFERIOR -->
+            <div class="hud-controls-bottom">
+                <div class="control-group">
+                    <label for="explode-slider">Vista Explosionada:</label>
+                    <input type="range" id="explode-slider" min="0" max="1" step="0.01" value="0">
+                    <span id="explode-val" style="font-family:var(--font-mono); font-size:11px; width:34px;">0%</span>
+                </div>
+
+                <button class="tool-btn" id="btn-wireframe">📐 Vista Técnica (CAD)</button>
+                <button class="tool-btn active" id="btn-anim">⚙️ Animación: ON</button>
+                <button class="tool-btn brake-btn" id="btn-brake-pedal" style="display:none;">🛑 Pisar Pedal de Freno</button>
+                <button class="tool-btn" id="btn-reset-cam">🎯 Centrar Cámara</button>
+            </div>
+        </main>
+
+        <!-- PANEL DERECHO: FICHA TÉCNICA -->
+        <aside class="sidebar-right">
+            <div class="tech-sheet-header">
+                <div class="tech-code" id="tech-code">ID-COMPONENTE: SELECT_PART</div>
+                <div class="tech-name" id="tech-name">Selecciona un Componente</div>
+                <div class="tech-desc" id="tech-desc">
+                    Haz clic en cualquier pieza del modelo 3D o selecciónala desde el árbol de componentes izquierdo para inspeccionar su ficha técnica de ingeniería.
+                </div>
+            </div>
+
+            <div class="tech-body" id="tech-body" style="display:none;">
+                <div class="tech-card">
+                    <div class="tech-card-title">Función Mecánica</div>
+                    <div class="tech-card-content" id="tech-function"></div>
+                </div>
+
+                <div class="tech-card">
+                    <div class="tech-card-title">Ubicación y Conexiones</div>
+                    <div class="tech-card-content">
+                        <p style="margin-bottom:6px;"><strong>Ubicación:</strong> <span id="tech-location"></span></p>
+                        <p><strong>Conexiones:</strong> <span id="tech-connections"></span></p>
+                    </div>
+                </div>
+
+                <div class="tech-card">
+                    <div class="tech-card-title">Especificaciones y Materiales</div>
+                    <div class="tech-specs-grid">
+                        <div class="spec-box">
+                            <div class="spec-label">Material Principal</div>
+                            <div class="spec-val" id="tech-material"></div>
+                        </div>
+                        <div class="spec-box">
+                            <div class="spec-label">Tolerancia / Temp.</div>
+                            <div class="spec-val" id="tech-tolerance"></div>
+                        </div>
+                        <div class="spec-box">
+                            <div class="spec-label">Par de Apriete</div>
+                            <div class="spec-val" id="tech-torque"></div>
+                        </div>
+                        <div class="spec-box">
+                            <div class="spec-label">Mantenimiento</div>
+                            <div class="spec-val" id="tech-maint"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tech-card">
+                    <div class="tech-card-title">Diagnóstico de Fallas Comunes</div>
+                    <ul class="fault-list" id="tech-faults"></ul>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // ============================================================================
+        // 1. BASE DE DATOS DE INGENIERÍA AUTOMOTRIZ (MÓDULOS, PIEZAS Y QUIZZES)
+        // ============================================================================
+        const AUTOMOTIVE_DB = {
+            vehicle: {
+                name: "Vehículo Completo (Arquitectura Chasis)",
+                parts: {
+                    chassis: {
+                        id: "CHAS-01",
+                        name: "Chasis Monocasco y Bastidor",
+                        desc: "Estructura principal portante de acero de alta resistencia que soporta todos los conjuntos mecánicos y absorbe energía en impactos.",
+                        func: "Proporcionar rigidez torsional al vehículo, proteger el habitáculo mediante zonas de deformación programada y servir de anclaje para suspensión y tren motriz.",
+                        location: "Base estructural inferior y cabina del vehículo.",
+                        connections: "Subchasis delantero/trasero, torres de suspensión, soportes de motor y carrocería.",
+                        material: "Acero UHSS / Boro",
+                        tolerance: "±0.5 mm alineación",
+                        torque: "110 Nm (Subchasis)",
+                        maint: "Inspección anticorrosión anual",
+                        faults: [
+                            "Deformación por colisión que altera la geometría de alineación.",
+                            "Corrosión estructural en puntos de anclaje de suspensión.",
+                            "Fatiga en soldaduras por sobrecarga severa."
+                        ]
+                    },
+                    body_shell: {
+                        id: "CARR-02",
+                        name: "Carrocería Aerodinámica",
+                        desc: "Envolvente exterior diseñada en túnel de viento para minimizar el coeficiente de arrastre (Cx) y canalizar flujo de aire de refrigeración.",
+                        func: "Reducir la resistencia aerodinámica al avance, proteger a los ocupantes de la intemperie y dirigir aire hacia el radiador y frenos.",
+                        location: "Exterior superior del chasis.",
+                        connections: "Soldada/atornillada al bastidor principal y pilares A, B y C.",
+                        material: "Chapa de acero galvanizado y aluminio",
+                        tolerance: "Cx: 0.28",
+                        torque: "25 Nm (Paneles desmontables)",
+                        maint: "Lavado y encerado protector",
+                        faults: [
+                            "Desajuste de paneles que genera ruidos aerodinámicos.",
+                            "Oxidación por impactos de grava en pintura.",
+                            "Filtraciones de agua por sellos perimetrales vencidos."
+                        ]
+                    },
+                    powertrain_unit: {
+                        id: "MOT-03",
+                        name: "Grupo Motopropulsor (Motor + Caja)",
+                        desc: "Conjunto integrado transversalmente en el vano motor encargado de generar y transmitir el par hacia las ruedas motrices.",
+                        func: "Convertir la energía química del combustible en energía mecánica rotacional y multiplicar el par según la marcha seleccionada.",
+                        location: "Compartimento delantero sobre soportes hidráulicos.",
+                        connections: "Soportes elastoméricos al subchasis, semiejes homocinéticos, línea de escape y radiador.",
+                        material: "Aleación de Aluminio AlSi9Cu3",
+                        tolerance: "90°C - 105°C Operación",
+                        torque: "85 Nm (Soportes)",
+                        maint: "Cambio aceite cada 10,000 km",
+                        faults: [
+                            "Vibraciones excesivas en cabina por soportes hidráulicos rotos.",
+                            "Sobrecalentamiento por fallos en el sistema de refrigeración.",
+                            "Fugas de lubricante en retenes de cigüeñal o transmisión."
+                        ]
+                    },
+                    front_axle: {
+                        id: "EJE-04",
+                        name: "Tren Delantero (Dirección y Frenos)",
+                        desc: "Sistema combinado de suspensión independiente, dirección asistida y frenos de disco ventilados.",
+                        func: "Guiar la trayectoria del vehículo, absorber irregularidades del terreno y soportar el 70% de la carga dinámica de frenado.",
+                        location: "Eje delantero izquierdo y derecho.",
+                        connections: "Manguetas, columnas McPherson, cremallera de dirección y latiguillos hidráulicos.",
+                        material: "Acero forjado y hierro fundido",
+                        tolerance: "Convergencia ±0.10°",
+                        torque: "120 Nm (Rótulas)",
+                        maint: "Alineación y balanceo cada 15,000 km",
+                        faults: [
+                            "Desgaste irregular de neumáticos por desalineación.",
+                            "Holgura en terminales de dirección provocando imprecisión.",
+                            "Vibración al frenar por alabeo de discos delanteros."
+                        ]
+                    },
+                    rear_axle: {
+                        id: "EJE-05",
+                        name: "Tren Trasero y Ruedas",
+                        desc: "Eje de soporte posterior encargado de mantener la estabilidad direccional y la tracción/rodadura trasera.",
+                        func: "Estabilizar el eje posterior en curvas, soportar carga del maletero y complementar la frenada.",
+                        location: "Parte posterior inferior del bastidor.",
+                        connections: "Brazos de control, amortiguadores traseros y bujes de rueda.",
+                        material: "Acero tubular de alta resistencia",
+                        tolerance: "Caída negativa -1.2°",
+                        torque: "110 Nm (Tuercas rueda)",
+                        maint: "Rotación de neumáticos cada 10,000 km",
+                        faults: [
+                            "Desgaste de bujes provocando golpes secos en baches.",
+                            "Zumbido continuo por rodamiento de maza dañado.",
+                            "Pérdida de estabilidad trasera por amortiguadores vencidos."
+                        ]
+                    }
+                },
+                disassemblyOrder: ["body_shell", "front_axle", "rear_axle", "powertrain_unit", "chassis"],
+                quizzes: [
+                    {
+                        q: "¿Qué porcentaje aproximado de la fuerza de frenado soporta el tren delantero debido a la transferencia de peso?",
+                        options: ["30% del frenado total", "70% del frenado total", "10% del frenado total"],
+                        answer: 1
+                    },
+                    {
+                        q: "¿Cuál es la función principal de las zonas de deformación programada en el chasis monocasco?",
+                        options: ["Aumentar la velocidad punta", "Absorber energía cinética en una colisión", "Reducir el consumo de aceite"],
+                        answer: 1
+                    }
+                ]
+            },
+
+            engine: {
+                name: "Motor 4 Cilindros en Línea (DOHC 16V)",
+                parts: {
+                    valve_cover: {
+                        id: "ENG-01",
+                        name: "Tapa de Válvulas (Culata Superior)",
+                        desc: "Cubierta superior sellada que protege el tren de válvulas y los árboles de levas, evitando fugas de aceite.",
+                        func: "Sellar herméticamente la parte alta del motor y alojar el sistema de ventilación positiva del cárter (PCV).",
+                        location: "Parte superior de la culata.",
+                        connections: "Atornillada a la culata mediante junta elastomérica y conectada al múltiple de admisión vía manguera PCV.",
+                        material: "Poliamida reforzada PA66-GF30",
+                        tolerance: "Planitud < 0.05 mm",
+                        torque: "10 Nm (Secuencia en espiral)",
+                        maint: "Reemplazo de junta cada 80,000 km",
+                        faults: [
+                            "Fuga de aceite sobre el múltiple de escape generando humo.",
+                            "Válvula PCV obstruida causando sobrepresión interna.",
+                            "Deformación térmica por apriete desigual."
+                        ]
+                    },
+                    camshafts: {
+                        id: "ENG-02",
+                        name: "Doble Árbol de Levas (DOHC)",
+                        desc: "Ejes sincronizados con perfiles excéntricos (levas) que controlan la apertura de las 16 válvulas de admisión y escape.",
+                        func: "Transformar el movimiento rotativo del cigüeñal (a mitad de velocidad) en movimiento lineal alternativo para abrir válvulas.",
+                        location: "Alojados en las bancadas superiores de la culata.",
+                        connections: "Sincronizados mediante correa/cadena de distribución con el cigüeñal.",
+                        material: "Acero aleado templado por inducción",
+                        tolerance: "Juego axial 0.05 - 0.15 mm",
+                        torque: "18 Nm (Sombreretes de leva)",
+                        maint: "Lubricación constante con aceite sintético",
+                        faults: [
+                            "Desgaste de lóbulos por baja presión de aceite.",
+                            "Pérdida de sincronización causando choque válvula-pistón.",
+                            "Fallo en variadores de fase (VVT) provocando ralentí inestable."
+                        ]
+                    },
+                    engine_block: {
+                        id: "ENG-03",
+                        name: "Bloque de Cilindros (Monoblock)",
+                        desc: "Estructura central del motor con cuatro cilindros mecanizados y camisas de refrigeración internas.",
+                        func: "Alojar los pistones, soportar las presiones de combustión y conducir líquido refrigerante y aceite a presión.",
+                        location: "Centro del conjunto motor, entre culata y cárter.",
+                        connections: "Culata en parte superior, cárter abajo y campana de caja de cambios en el extremo posterior.",
+                        material: "Aluminio fundido con camisas de hierro",
+                        tolerance: "Conicidad cilindro < 0.015 mm",
+                        torque: "65 Nm + 90° (Pernos de culata)",
+                        maint: "Control de nivel y calidad de refrigerante",
+                        faults: [
+                            "Rayado de cilindros por rotura de anillos o falta de lubricación.",
+                            "Fisuras por congelamiento del refrigerante o sobrecalentamiento severo.",
+                            "Deformación de plano superior causando soplado de junta de culata."
+                        ]
+                    },
+                    pistons: {
+                        id: "ENG-04",
+                        name: "Conjunto Pistón y Biela (x4)",
+                        desc: "Pistones de cabeza plana con anillos de compresión/aceite unidos mediante bulones a bielas forjadas.",
+                        func: "Recibir la fuerza expansiva de los gases de combustión y transmitirla al cigüeñal mediante el mecanismo biela-manivela.",
+                        location: "Interior de los 4 cilindros del bloque.",
+                        connections: "Deslizan dentro de los cilindros y se articulan en los muñones del cigüeñal.",
+                        material: "Pistón: Aluminio hipereutéctico | Biela: Acero forjado",
+                        tolerance: "Holgura pistón-cilindro: 0.03 mm",
+                        torque: "45 Nm + 60° (Tapas de biela)",
+                        maint: "Evitar detonación usando octanaje correcto",
+                        faults: [
+                            "Consumo excesivo de aceite por anillos rascadores pegados.",
+                            "Cabeceo de pistón (piston slap) por desgaste excesivo de falda.",
+                            "Fundición de cabeza de pistón por mezcla pobre o pre-ignición."
+                        ]
+                    },
+                    crankshaft: {
+                        id: "ENG-05",
+                        name: "Cigüeñal y Volante de Inercia",
+                        desc: "Eje acodado con contrapesos balanceados que convierte el movimiento lineal de los pistones en torque rotativo.",
+                        func: "Entregar potencia rotacional continua hacia la transmisión y regularizar los impulsos de combustión mediante el volante.",
+                        location: "Bancada inferior del bloque motor.",
+                        connections: "Bielas, cojinetes de bancada, polea damper delantera y volante bimasa trasero.",
+                        material: "Acero forjado microaleado",
+                        tolerance: "Luz de aceite cojinetes: 0.025 - 0.050 mm",
+                        torque: "90 Nm (Bancada principal)",
+                        maint: "Cambios puntuales de filtro y aceite",
+                        faults: [
+                            "Cojinetes de biela/bancada fundidos por caída de presión de aceite.",
+                            "Desgaste en retenes generando fugas hacia el embrague.",
+                            "Vibración torsional por desgaste del damper."
+                        ]
+                    },
+                    oil_pan: {
+                        id: "ENG-06",
+                        name: "Cárter de Aceite",
+                        desc: "Depósito inferior donde se acumula el lubricante del motor y desde donde succiona la bomba de aceite.",
+                        func: "Almacenar el aceite del motor, disipar calor hacia el aire inferior y alojar el tapón de drenaje.",
+                        location: "Parte más baja del bloque motor.",
+                        connections: "Sellado a la base del bloque motor y cubre el colador de la bomba de aceite.",
+                        material: "Aluminio fundido a presión con aletas",
+                        tolerance: "Sellador anaeróbico RTV",
+                        torque: "12 Nm (Pernos perimetrales)",
+                        maint: "Drenaje en cada servicio de mantenimiento",
+                        faults: [
+                            "Golpes contra el pavimento que abollan el fondo y obstruyen la succión.",
+                            "Rosca del tapón de drenaje barrida por sobreapriete.",
+                            "Filtración de aceite por junta deteriorada."
+                        ]
+                    }
+                },
+                disassemblyOrder: ["valve_cover", "camshafts", "oil_pan", "pistons", "crankshaft", "engine_block"],
+                quizzes: [
+                    {
+                        q: "¿A qué velocidad gira el árbol de levas respecto al cigüeñal en un motor de 4 tiempos?",
+                        options: ["Al doble de velocidad (2:1)", "A la misma velocidad (1:1)", "A la mitad de velocidad (1:2)"],
+                        answer: 2
+                    },
+                    {
+                        q: "¿Qué componente transforma el movimiento lineal alternativo de los pistones en movimiento rotativo?",
+                        options: ["El árbol de levas", "El cigüeñal mediante las bielas", "El cárter de aceite"],
+                        answer: 1
+                    }
+                ]
+            },
+
+            brakes: {
+                name: "Sistema de Frenos de Disco Ventilado",
+                parts: {
+                    brake_disc: {
+                        id: "BRK-01",
+                        name: "Disco de Freno Ventilado",
+                        desc: "Rotor metálico con álabes radiales internos que permiten la circulación de aire para disipar altas temperaturas.",
+                        func: "Convertir la energía cinética del vehículo en energía térmica mediante la fricción generada por las pastillas.",
+                        location: "Montado sobre el buje/maza de la rueda, girando solidario a ella.",
+                        connections: "Atornillado al buje de rueda y abrazado por la mordaza (caliper).",
+                        material: "Fundición gris perlítica con alto carbono (GG25)",
+                        tolerance: "Alabeo máximo: 0.04 mm | Espesor mín: 22 mm",
+                        torque: "110 Nm (Pernos de rueda)",
+                        maint: "Medir espesor y alabeo en cada cambio de pastillas",
+                        faults: [
+                            "Alabeo térmico que provoca vibración en el volante y pedal al frenar.",
+                            "Cristalización superficial por frenadas prolongadas a alta temperatura.",
+                            "Desgaste por debajo del espesor mínimo de seguridad."
+                        ]
+                    },
+                    caliper: {
+                        id: "BRK-02",
+                        name: "Mordaza de Freno Flotante (Caliper)",
+                        desc: "Cuerpo hidráulico que aloja el pistón y se desplaza sobre pernos guía para presionar ambas caras del disco.",
+                        func: "Transformar la presión hidráulica del líquido de frenos en fuerza mecánica de apriete sobre las pastillas.",
+                        location: "Fijada al portamangueta mediante soporte y pernos deslizantes.",
+                        connections: "Latiguillo hidráulico flexible, pernos guía lubricados y pastillas de freno.",
+                        material: "Hierro dúctil nodular",
+                        tolerance: "Presión hidráulica: 80 - 120 bar",
+                        torque: "35 Nm (Pernos guía) | 95 Nm (Portamordaza)",
+                        maint: "Engrase de pernos guía con grasa de silicona",
+                        faults: [
+                            "Pernos guía gripados provocando desgaste desigual de las pastillas.",
+                            "Pistón oxidado o trabado manteniendo la rueda frenada.",
+                            "Fuga de líquido por retén cuadrado deteriorado."
+                        ]
+                    },
+                    brake_pads: {
+                        id: "BRK-03",
+                        name: "Pastillas de Freno (Interior y Exterior)",
+                        desc: "Placas de respaldo metálico con material de fricción compuesto diseñado para operar entre 50°C y 450°C.",
+                        func: "Generar un coeficiente de fricción estable contra el rotor sin dañar excesivamente la superficie del disco.",
+                        location: "Dentro del alojamiento del portamordaza, a ambos lados del disco.",
+                        connections: "En contacto directo con el pistón hidráulico y la superficie del disco.",
+                        material: "Compuesto cerámico / semimetálico libre de asbesto",
+                        tolerance: "Espesor mínimo material fricción: 2.5 mm",
+                        torque: "N/A (Montaje flotante con láminas antirruido)",
+                        maint: "Reemplazo preventivo al llegar a 3 mm",
+                        faults: [
+                            "Chirrido agudo por ausencia de láminas antirruido o cristalización.",
+                            "Desgaste total del material dañando metal contra metal el disco.",
+                            "Contaminación con grasa o líquido de frenos perdiendo eficacia."
+                        ]
+                    },
+                    brake_piston: {
+                        id: "BRK-04",
+                        name: "Pistón Hidráulico y Guardapolvo",
+                        desc: "Cilindro rectificado de precisión que avanza milímetros cuando el líquido presurizado ingresa en la cámara.",
+                        func: "Empujar la pastilla interior contra el disco y generar la reacción de deslizamiento en la mordaza flotante.",
+                        location: "Interior del cilindro de la mordaza de freno.",
+                        connections: "Sello cuadrado interno de retracción y fuelle guardapolvo exterior.",
+                        material: "Acero cromado duro o resina fenólica",
+                        tolerance: "Acabado espejo Ra 0.2 µm",
+                        torque: "N/A (Ajuste hidráulico)",
+                        maint: "Purga de líquido DOT 4 cada 2 años",
+                        faults: [
+                            "Guardapolvo roto permitiendo entrada de agua y corrosión del pistón.",
+                            "Retracción deficiente causando sobrecalentamiento del disco."
+                        ]
+                    },
+                    wheel_hub: {
+                        id: "BRK-05",
+                        name: "Buje de Rueda y Rodamiento (Maza)",
+                        desc: "Conjunto rotatorio con rodamiento de doble hilera de bolas y anillo magnético para el sensor de velocidad ABS.",
+                        func: "Permitir el giro libre de la rueda y del disco con mínima fricción, soportando cargas radiales y axiales.",
+                        location: "Centro del conjunto de freno, acoplado a la mangueta.",
+                        connections: "Palier/semieje estriado, disco de freno y sensor ABS.",
+                        material: "Acero al cromo de alta dureza SAE 52100",
+                        tolerance: "Juego axial < 0.02 mm",
+                        torque: "210 Nm (Tuerca central de palier)",
+                        maint: "Libre de mantenimiento (sellado de por vida)",
+                        faults: [
+                            "Zumbido que aumenta con la velocidad por picadura en pistas del rodamiento.",
+                            "Fallo en lectura del sensor ABS por suciedad o daño en anillo fónico."
+                        ]
+                    }
+                },
+                disassemblyOrder: ["caliper", "brake_pads", "brake_piston", "brake_disc", "wheel_hub"],
+                quizzes: [
+                    {
+                        q: "¿Cómo logra una mordaza flotante (de un solo pistón) presionar ambas pastillas contra el disco?",
+                        options: ["Mediante un segundo pistón oculto", "Por reacción deslizándose sobre los pernos guía", "Por fuerza centrífuga del disco"],
+                        answer: 1
+                    },
+                    {
+                        q: "¿Cuál es la causa más común de vibración en el volante exclusivamente al pisar el freno a alta velocidad?",
+                        options: ["Alabeo (deformación lateral) en los discos de freno", "Falta de aire en las llantas traseras", "Batería descargada"],
+                        answer: 0
+                    }
+                ]
+            },
+
+            gearbox: {
+                name: "Caja de Cambios Manual (5 Velocidades)",
+                parts: {
+                    gearbox_housing: {
+                        id: "GBX-01",
+                        name: "Carcasa de Transmisión (Campana y Cuerpo)",
+                        desc: "Envolvente de aluminio nervado que contiene los ejes, engranajes y aceite de transmisión (valvulina).",
+                        func: "Soportar los rodamientos de los ejes primario y secundario, proteger los engranajes y disipar calor.",
+                        location: "Acoplada directamente a la parte posterior del bloque motor.",
+                        connections: "Bloque motor (campana de embrague), soportes de chasis y palieres.",
+                        material: "Aleación de aluminio fundido A380",
+                        tolerance: "Alineación ejes ±0.02 mm",
+                        torque: "55 Nm (Pernos unión motor-caja)",
+                        maint: "Cambio de aceite 75W-90 cada 60,000 km",
+                        faults: [
+                            "Fugas de aceite por retenes de semiejes o eje piloto.",
+                            "Fisuras por impacto inferior provocando pérdida total de lubricación."
+                        ]
+                    },
+                    input_shaft: {
+                        id: "GBX-02",
+                        name: "Eje Primario (Eje Piloto)",
+                        desc: "Eje estriado que recibe el movimiento directamente desde el disco de embrague.",
+                        func: "Introducir el par motor hacia el interior de la caja de cambios.",
+                        location: "Parte superior/frontal de la caja, alineado con el cigüeñal.",
+                        connections: "Disco de embrague en su extremo estriado y engranajes conductores internos.",
+                        material: "Acero cementado 20MnCr5",
+                        tolerance: "Excentricidad < 0.015 mm",
+                        torque: "N/A (Montado sobre rodamientos)",
+                        maint: "Engrase ligero de estrías al cambiar embrague",
+                        faults: [
+                            "Ruido de rodamiento en punto muerto que desaparece al pisar el embrague.",
+                            "Desgaste de estrías causando tirones al acoplar."
+                        ]
+                    },
+                    gear_sets: {
+                        id: "GBX-03",
+                        name: "Tren de Engranajes Helicoidales",
+                        desc: "Pares de ruedas dentadas con dientes inclinados que permanecen en toma constante con diferentes relaciones de reducción.",
+                        func: "Multiplicar el torque en marchas bajas (1ª, 2ª) y permitir altas velocidades a bajas RPM en marchas largas (5ª).",
+                        location: "Montados sobre los ejes primario y secundario.",
+                        connections: "En toma constante entre sí y acoplados al eje mediante sincronizadores.",
+                        material: "Acero al cromo-níquel-molibdeno cementado",
+                        tolerance: "Juego entre dientes (backlash): 0.08 - 0.15 mm",
+                        torque: "N/A",
+                        maint: "Uso de lubricante API GL-4 específico",
+                        faults: [
+                            "Zumbido característico en una marcha específica por picadura (pitting) en dientes.",
+                            "Rotura de dientes por cambios bruscos sin embragar."
+                        ]
+                    },
+                    synchronizers: {
+                        id: "GBX-04",
+                        name: "Conjuntos Sincronizadores y Horquillas",
+                        desc: "Anillos cónicos de fricción y manguitos desplazables accionados por horquillas selectoras.",
+                        func: "Igualar las velocidades angulares entre el eje y el engranaje seleccionado antes del acople mecánico, evitando rascados.",
+                        location: "Entre pares de engranajes sobre el eje secundario.",
+                        connections: "Varillas selectoras, horquillas de mando y conos de engranajes.",
+                        material: "Bronce fosforoso / Acero con recubrimiento molibdeno",
+                        tolerance: "Holgura anillo-cono > 0.5 mm",
+                        torque: "25 Nm (Tornillos de horquilla)",
+                        maint: "No apoyar la mano sobre la palanca de cambios",
+                        faults: [
+                            "Rascado al engranar 2ª o 3ª marcha por anillo sincronizador desgastado.",
+                            "Salto de marcha (se bota el cambio) por desgaste en dientes de acople."
+                        ]
+                    },
+                    differential: {
+                        id: "GBX-05",
+                        name: "Grupo Diferencial y Corona",
+                        desc: "Mecanismo epicicloidal con planetarios y satélites acoplado a la corona del grupo final.",
+                        func: "Permitir que la rueda exterior gire más rápido que la interior al tomar una curva, repartiendo el torque.",
+                        location: "Parte inferior posterior de la carcasa de transmisión.",
+                        connections: "Piñón de ataque del eje secundario y copas de los semiejes.",
+                        material: "Acero forjado templado",
+                        tolerance: "Precarga rodamientos: 1.5 - 2.5 Nm",
+                        torque: "90 Nm (Pernos de corona)",
+                        maint: "Lubricado por el mismo aceite de la caja",
+                        faults: [
+                            "Chasquidos al girar cerrado por desgaste en satélites/planetarios.",
+                            "Holgura excesiva causando golpe al acelerar y soltar."
+                        ]
+                    }
+                },
+                disassemblyOrder: ["gearbox_housing", "synchronizers", "gear_sets", "input_shaft", "differential"],
+                quizzes: [
+                    {
+                        q: "¿Cuál es la función del anillo sincronizador en una caja manual?",
+                        options: ["Bloquear las ruedas al estacionar", "Igualar las velocidades del eje y el engranaje antes de acoplar", "Bombear aceite hacia el motor"],
+                        answer: 1
+                    },
+                    {
+                        q: "¿Por qué se utilizan engranajes helicoidales en lugar de dientes rectos en las marchas hacia adelante?",
+                        options: ["Son más baratos de fabricar", "Ofrecen un funcionamiento más silencioso y mayor superficie de contacto", "No necesitan lubricación"],
+                        answer: 1
+                    }
+                ]
+            },
+
+            suspension: {
+                name: "Sistema de Suspensión Independiente McPherson",
+                parts: {
+                    strut_mount: {
+                        id: "SUS-01",
+                        name: "Copela Superior y Rodamiento de Giro",
+                        desc: "Soporte superior elastomérico con rodamiento axial que ancla el amortiguador a la torreta del chasis.",
+                        func: "Aislar vibraciones de alta frecuencia hacia la carrocería y permitir que toda la columna gire al mover el volante.",
+                        location: "Extremo superior de la columna McPherson, en el guardabarros.",
+                        connections: "Torreta del chasis (3 espárragos) y vástago superior del amortiguador.",
+                        material: "Caucho vulcanizado EPDM y acero estampado",
+                        tolerance: "Giro libre sin resistencia",
+                        torque: "35 Nm (Tuercas torreta) | 60 Nm (Tuerca vástago)",
+                        maint: "Reemplazar junto con los amortiguadores",
+                        faults: [
+                            "Crujido metálico o salto en el resorte al girar el volante en parado.",
+                            "Golpe seco en baches por caucho desprendido."
+                        ]
+                    },
+                    coil_spring: {
+                        id: "SUS-02",
+                        name: "Resorte Helicoidal (Muelle)",
+                        desc: "Elemento elástico helicoidal calibrado según el peso del eje para soportar la masa suspendida del vehículo.",
+                        func: "Absorber la energía de los impactos del camino almacenándola como energía elástica y mantener la altura de manejo.",
+                        location: "Montado coaxialmente alrededor del cuerpo del amortiguador.",
+                        connections: "Asiento inferior del amortiguador y plato superior de la copela.",
+                        material: "Acero al silicio-cromo templado (SAE 9254)",
+                        tolerance: "Constante elástica k: 28 N/mm",
+                        torque: "N/A (Requiere compresor de resortes para montaje)",
+                        maint: "Inspección visual de fisuras o corrosión",
+                        faults: [
+                            "Pérdida de altura del vehículo por fatiga del acero.",
+                            "Rotura de la espira inferior por corrosión concentrada."
+                        ]
+                    },
+                    shock_absorber: {
+                        id: "SUS-03",
+                        name: "Amortiguador Hidráulico Presurizado",
+                        desc: "Cilindro bitubo con pistón de válvulas calibradas y gas nitrógeno a baja presión que frena las oscilaciones.",
+                        func: "Disipar la energía cinética del resorte transformándola en calor, manteniendo el neumático pegado al asfalto.",
+                        location: "Eje central de la columna McPherson.",
+                        connections: "Copela superior y abrazadera inferior de la mangueta.",
+                        material: "Tubo acero estirado y vástago cromado",
+                        tolerance: "Fuerza extensión > Fuerza compresión",
+                        torque: "105 Nm (Pernos inferiores a mangueta)",
+                        maint: "Reemplazo por pares cada 70,000 - 80,000 km",
+                        faults: [
+                            "Fuga de aceite por el retén del vástago.",
+                            "Rebote continuo del vehículo tras pasar un badén, alargando la frenada."
+                        ]
+                    },
+                    steering_knuckle: {
+                        id: "SUS-04",
+                        name: "Mangueta (Portamangueta)",
+                        desc: "Pieza estructural articulada donde converge la suspensión, la dirección, el freno y el rodamiento de rueda.",
+                        func: "Servir de eje de pivote (kingpin) para el giro de la rueda y soportar las cargas de frenado y apoyo lateral.",
+                        location: "Interior de la llanta, conectando brazo inferior y amortiguador.",
+                        connections: "Amortiguador, rótula inferior, terminal de dirección y mordaza de freno.",
+                        material: "Hierro fundido nodular o aluminio forjado",
+                        tolerance: "Ángulo KPI: 13.5°",
+                        torque: "90 Nm (Rótula inferior)",
+                        maint: "Verificar integridad tras golpes fuertes en bordillos",
+                        faults: [
+                            "Deformación por impacto fuerte dejando la rueda fuera de camber.",
+                            "Fisuras en orejetas de anclaje de freno."
+                        ]
+                    },
+                    control_arm: {
+                        id: "SUS-05",
+                        name: "Brazo Oscilante Inferior (Horquilla / Trapecio)",
+                        desc: "Brazo triangular con dos bujes elastoméricos en el subchasis y una rótula esférica en su vértice exterior.",
+                        func: "Controlar el movimiento vertical de la rueda manteniendo constante el ancho de vía y resistiendo fuerzas longitudinales.",
+                        location: "Parte inferior entre el subchasis y la base de la mangueta.",
+                        connections: "Subchasis delantero (bujes) y parte inferior de la mangueta (rótula).",
+                        material: "Acero estampado de doble capa o aluminio forjado",
+                        tolerance: "Holgura axial rótula < 0.5 mm",
+                        torque: "115 Nm (Pernos de bujes)",
+                        maint: "Inspeccionar guardapolvos de rótula y grietas en bujes",
+                        faults: [
+                            "Bujes agrietados provocando inestabilidad al frenar o acelerar.",
+                            "Holgura en rótula causando golpeteo metálico y riesgo de desprendimiento."
+                        ]
+                    }
+                },
+                disassemblyOrder: ["strut_mount", "coil_spring", "shock_absorber", "control_arm", "steering_knuckle"],
+                quizzes: [
+                    {
+                        q: "¿Cuál es la diferencia fundamental entre la función del resorte helicoidal y el amortiguador?",
+                        options: ["El resorte disipa calor y el amortiguador sostiene el peso", "El resorte absorbe el impacto y el amortiguador controla/frena las oscilaciones", "Ambos cumplen exactamente la misma función"],
+                        answer: 1
+                    },
+                    {
+                        q: "¿Qué componente permite que toda la columna McPherson gire cuando el conductor mueve el volante?",
+                        options: ["El rodamiento axial ubicado en la copela superior", "El brazo oscilante inferior", "El vástago del cilindro maestro"],
+                        answer: 0
+                    }
+                ]
+            }
+        };
+
+        // ============================================================================
+        // 2. CONFIGURACIÓN DEL MOTOR GRÁFICO THREE.JS
+        // ============================================================================
+        const canvas = document.getElementById('canvas-3d');
+        const viewport = document.getElementById('viewport');
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0b0e14, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(45, viewport.clientWidth / viewport.clientHeight, 0.1, 100);
+        camera.position.set(5.5, 3.8, 6.2);
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+        renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+
+        // Controles de Órbita
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 2.0;
+        controls.maxDistance = 18.0;
+
+        // Iluminación Profesional tipo Estudio CAD
+        const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.55);
+        scene.add(ambientLight);
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.1);
+        dirLight1.position.set(6, 10, 7);
+        dirLight1.castShadow = true;
+        dirLight1.shadow.mapSize.width = 1024;
+        dirLight1.shadow.mapSize.height = 1024;
+        scene.add(dirLight1);
+
+        const rimLight = new THREE.DirectionalLight(0x00a8ff, 0.65);
+        rimLight.position.set(-7, 4, -6);
+        scene.add(rimLight);
+
+        const bottomLight = new THREE.DirectionalLight(0xff7b00, 0.25);
+        bottomLight.position.set(0, -6, 3);
+        scene.add(bottomLight);
+
+        // Grilla de Taller CAD
+        const gridHelper = new THREE.GridHelper(20, 40, 0x2b3548, 0x161d29);
+        gridHelper.position.y = -1.6;
+        scene.add(gridHelper);
+
+        // Materiales Industriales Reutilizables
+        const MATS = {
+            steelDark: new THREE.MeshStandardMaterial({ color: 0x333c4a, metalness: 0.8, roughness: 0.35 }),
+            steelBright: new THREE.MeshStandardMaterial({ color: 0xb0bec5, metalness: 0.9, roughness: 0.2 }),
+            aluminum: new THREE.MeshStandardMaterial({ color: 0x90a4ae, metalness: 0.75, roughness: 0.38 }),
+            castIron: new THREE.MeshStandardMaterial({ color: 0x455a64, metalness: 0.65, roughness: 0.55 }),
+            plasticBlack: new THREE.MeshStandardMaterial({ color: 0x1c2026, metalness: 0.1, roughness: 0.7 }),
+            rubber: new THREE.MeshStandardMaterial({ color: 0x141619, metalness: 0.05, roughness: 0.85 }),
+            caliperRed: new THREE.MeshStandardMaterial({ color: 0xd32f2f, metalness: 0.5, roughness: 0.3 }),
+            springBlue: new THREE.MeshStandardMaterial({ color: 0x0288d1, metalness: 0.6, roughness: 0.3 }),
+            bronze: new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.28 }),
+            bodyPaint: new THREE.MeshStandardMaterial({ color: 0x0077b6, metalness: 0.6, roughness: 0.22, transparent: true, opacity: 0.82 }),
+            glass: new THREE.MeshStandardMaterial({ color: 0x80deea, metalness: 0.9, roughness: 0.1, transparent: true, opacity: 0.35 }),
+            padFriction: new THREE.MeshStandardMaterial({ color: 0x5d4037, metalness: 0.2, roughness: 0.8 }),
+            glowHot: new THREE.MeshStandardMaterial({ color: 0x90a4ae, emissive: 0x000000, metalness: 0.85, roughness: 0.25 })
+        };
+
+        // ============================================================================
+        // 3. ESTADO GLOBAL DE LA APLICACIÓN
+        // ============================================================================
+        let currentModuleKey = 'vehicle';
+        let currentMode = 'explore'; // explore, disassemble, assemble, quiz
+        let selectedPartKey = null;
+        let hoveredPartKey = null;
+        let explodeFactor = 0;
+        let isWireframe = false;
+        let isAnimating = true;
+        let isBraking = false;
+        let brakeHeat = 0;
+
+        // Estado para modos guiados y quiz
+        let guidedStepIndex = 0;
+        let removedParts = new Set();
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+
+        // Contenedor 3D principal del módulo activo
+        let activeModuleGroup = new THREE.Group();
+        scene.add(activeModuleGroup);
+
+        // Diccionario de grupos/mallas por partKey para raycasting y explosión
+        let partObjects = {}; // { partKey: { group, basePos, explodeOffset, meshes: [] } }
+        let animRefs = {};    // Referencias para animaciones mecánicas en tiempo real
+
+        // ============================================================================
+        // 4. CONSTRUCTORES DE MODELOS 3D PROCEDURALES DETALLADOS
+        // ============================================================================
+        function registerPart(partKey, group, explodeOffset) {
+            const meshes = [];
+            group.traverse(child => {
+                if (child.isMesh) {
+                    child.userData.partKey = partKey;
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    // Clonar material para poder resaltar individualmente sin afectar otras piezas
+                    child.userData.origMaterial = child.material.clone();
+                    child.material = child.material.clone();
+                    meshes.push(child);
+                }
+            });
+            partObjects[partKey] = {
+                group: group,
+                basePos: group.position.clone(),
+                explodeOffset: explodeOffset,
+                meshes: meshes
+            };
+            activeModuleGroup.add(group);
+        }
+
+        // --- MÓDULO 1: VEHÍCULO COMPLETO ---
+        function buildVehicleModule() {
+            // 1. Chasis Monocasco
+            const chassisGrp = new THREE.Group();
+            const floor = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 4.4), MATS.steelDark);
+            floor.position.y = -0.6;
+            const railL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 4.5), MATS.steelBright);
+            railL.position.set(-0.75, -0.55, 0);
+            const railR = railL.clone();
+            railR.position.x = 0.75;
+            chassisGrp.add(floor, railL, railR);
+            registerPart('chassis', chassisGrp, new THREE.Vector3(0, -0.6, 0));
+
+            // 2. Carrocería Aerodinámica
+            const bodyGrp = new THREE.Group();
+            const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.65, 4.6), MATS.bodyPaint);
+            lowerBody.position.y = -0.15;
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.6, 2.3), MATS.glass);
+            cabin.position.set(0, 0.45, -0.15);
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 2.1), MATS.bodyPaint);
+            roof.position.set(0, 0.76, -0.15);
+            bodyGrp.add(lowerBody, cabin, roof);
+            registerPart('body_shell', bodyGrp, new THREE.Vector3(0, 1.8, 0));
+
+            // 3. Grupo Motopropulsor
+            const powerGrp = new THREE.Group();
+            const engBlock = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.7, 0.9), MATS.aluminum);
+            engBlock.position.set(0, -0.1, 1.35);
+            const valveTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.2, 0.8), MATS.caliperRed);
+            valveTop.position.set(0, 0.32, 1.35);
+            powerGrp.add(engBlock, valveTop);
+            registerPart('powertrain_unit', powerGrp, new THREE.Vector3(0, 0.6, 1.5));
+
+            // Helper para ruedas
+            function createWheel(x, y, z) {
+                const wGrp = new THREE.Group();
+                const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.28, 28), MATS.rubber);
+                tire.rotation.z = Math.PI / 2;
+                const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.3, 16), MATS.steelBright);
+                rim.rotation.z = Math.PI / 2;
+                const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.32, 20), MATS.castIron);
+                disc.rotation.z = Math.PI / 2;
+                wGrp.add(tire, rim, disc);
+                wGrp.position.set(x, y, z);
+                return wGrp;
+            }
+
+            // 4. Tren Delantero
+            const frontAxleGrp = new THREE.Group();
+            const fShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 12), MATS.steelBright);
+            fShaft.rotation.z = Math.PI / 2;
+            fShaft.position.set(0, -0.55, 1.4);
+            const wFL = createWheel(-1.12, -0.55, 1.4);
+            const wFR = createWheel(1.12, -0.55, 1.4);
+            frontAxleGrp.add(fShaft, wFL, wFR);
+            registerPart('front_axle', frontAxleGrp, new THREE.Vector3(0, -0.2, 1.2));
+
+            // 5. Tren Trasero
+            const rearAxleGrp = new THREE.Group();
+            const rShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.2, 12), MATS.steelDark);
+            rShaft.rotation.z = Math.PI / 2;
+            rShaft.position.set(0, -0.55, -1.4);
+            const wRL = createWheel(-1.12, -0.55, -1.4);
+            const wRR = createWheel(1.12, -0.55, -1.4);
+            rearAxleGrp.add(rShaft, wRL, wRR);
+            registerPart('rear_axle', rearAxleGrp, new THREE.Vector3(0, -0.2, -1.2));
+
+            animRefs.wheels = [wFL, wFR, wRL, wRR];
+        }
+
+        // --- MÓDULO 2: MOTOR 4 CILINDROS EN LÍNEA ---
+        function buildEngineModule() {
+            // 1. Bloque de Cilindros (translúcido en zonas para ver pistones)
+            const blockGrp = new THREE.Group();
+            const blockMat = MATS.aluminum.clone();
+            blockMat.transparent = true;
+            blockMat.opacity = 0.55;
+            const blockMesh = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 3.2), blockMat);
+            blockMesh.position.y = 0.1;
+            blockGrp.add(blockMesh);
+
+            // Camisas de cilindros
+            for (let i = 0; i < 4; i++) {
+                const zPos = -1.05 + i * 0.7;
+                const sleeve = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.28, 0.28, 1.25, 24, 1, true),
+                    new THREE.MeshStandardMaterial({ color: 0x78909c, metalness: 0.8, roughness: 0.2, side: THREE.DoubleSide, transparent: true, opacity: 0.4 })
+                );
+                sleeve.position.set(0, 0.1, zPos);
+                blockGrp.add(sleeve);
+            }
+            registerPart('engine_block', blockGrp, new THREE.Vector3(0, 0, 0));
+
+            // 2. Tapa de Válvulas
+            const coverGrp = new THREE.Group();
+            const coverMesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.35, 3.1), MATS.plasticBlack);
+            coverMesh.position.y = 1.25;
+            const oilCap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16), MATS.caliperRed);
+            oilCap.position.set(0.25, 1.45, 0.9);
+            coverGrp.add(coverMesh, oilCap);
+            registerPart('valve_cover', coverGrp, new THREE.Vector3(0, 1.6, 0));
+
+            // 3. Doble Árbol de Levas (DOHC)
+            const camGrp = new THREE.Group();
+            const cam1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.1, 16), MATS.steelBright);
+            cam1.rotation.x = Math.PI / 2;
+            cam1.position.set(-0.26, 0.92, 0);
+            const cam2 = cam1.clone();
+            cam2.position.x = 0.26;
+            camGrp.add(cam1, cam2);
+
+            // Lóbulos de levas
+            for (let i = 0; i < 8; i++) {
+                const z = -1.2 + i * 0.34;
+                const lobe1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.08), MATS.steelDark);
+                lobe1.position.set(-0.26, 0.92, z);
+                lobe1.rotation.z = i * 0.8;
+                const lobe2 = lobe1.clone();
+                lobe2.position.x = 0.26;
+                camGrp.add(lobe1, lobe2);
+            }
+            registerPart('camshafts', camGrp, new THREE.Vector3(0, 0.95, 0));
+
+            // 4. Pistones y Bielas (x4)
+            const pistonsGrp = new THREE.Group();
+            animRefs.pistons = [];
+            for (let i = 0; i < 4; i++) {
+                const zPos = -1.05 + i * 0.7;
+                const pUnit = new THREE.Group();
+                const head = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.26, 24), MATS.steelBright);
+                const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.252, 0.012, 8, 24), MATS.bronze);
+                ring1.rotation.x = Math.PI / 2;
+                ring1.position.y = 0.08;
+                const rod = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.14), MATS.castIron);
+                rod.position.y = -0.35;
+                pUnit.add(head, ring1, rod);
+                pUnit.position.set(0, 0.35, zPos);
+                pistonsGrp.add(pUnit);
+                animRefs.pistons.push({ mesh: pUnit, phase: (i === 0 || i === 3) ? 0 : Math.PI });
+            }
+            registerPart('pistons', pistonsGrp, new THREE.Vector3(-1.4, 0.4, 0));
+
+            // 5. Cigüeñal y Volante de Inercia
+            const crankGrp = new THREE.Group();
+            const mainAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.4, 20), MATS.steelDark);
+            mainAxis.rotation.x = Math.PI / 2;
+            mainAxis.position.y = -0.55;
+            const flywheel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.14, 32), MATS.castIron);
+            flywheel.rotation.x = Math.PI / 2;
+            flywheel.position.set(0, -0.55, -1.75);
+            crankGrp.add(mainAxis, flywheel);
+
+            for (let i = 0; i < 4; i++) {
+                const zPos = -1.05 + i * 0.7;
+                const web = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.5), MATS.steelBright);
+                web.position.set(0, -0.55 + ((i === 0 || i === 3) ? 0.1 : -0.1), zPos);
+                crankGrp.add(web);
+            }
+            registerPart('crankshaft', crankGrp, new THREE.Vector3(0, -0.4, -1.2));
+            animRefs.crankshaft = crankGrp;
+
+            // 6. Cárter de Aceite
+            const panGrp = new THREE.Group();
+            const panMesh = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.45, 3.1), MATS.castIron);
+            panMesh.position.y = -1.05;
+            panGrp.add(panMesh);
+            registerPart('oil_pan', panGrp, new THREE.Vector3(0, -1.4, 0));
+        }
+
+        // --- MÓDULO 3: SISTEMA DE FRENOS DE DISCO VENTILADO ---
+        function buildBrakesModule() {
+            // 1. Buje y Rodamiento (Maza)
+            const hubGrp = new THREE.Group();
+            const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.6, 28), MATS.steelDark);
+            hubCore.rotation.z = Math.PI / 2;
+            hubCore.position.x = -0.35;
+            const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.12, 28), MATS.steelBright);
+            flange.rotation.z = Math.PI / 2;
+            flange.position.x = 0.0;
+            hubGrp.add(hubCore, flange);
+
+            // 5 Birlos de rueda
+            for (let i = 0; i < 5; i++) {
+                const ang = (i / 5) * Math.PI * 2;
+                const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 12), MATS.steelBright);
+                stud.rotation.z = Math.PI / 2;
+                stud.position.set(0.18, Math.cos(ang) * 0.52, Math.sin(ang) * 0.52);
+                hubGrp.add(stud);
+            }
+            registerPart('wheel_hub', hubGrp, new THREE.Vector3(-1.3, 0, 0));
+
+            // 2. Disco de Freno Ventilado
+            const discGrp = new THREE.Group();
+            MATS.glowHot.emissive.setHex(0x000000);
+            const outerPlate = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 0.09, 40), MATS.glowHot);
+            outerPlate.rotation.z = Math.PI / 2;
+            outerPlate.position.x = 0.22;
+            const innerPlate = outerPlate.clone();
+            innerPlate.position.x = 0.04;
+            const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.85, 0.28, 32), MATS.castIron);
+            hat.rotation.z = Math.PI / 2;
+            hat.position.x = 0.15;
+            discGrp.add(outerPlate, innerPlate, hat);
+
+            // Álabe de ventilación radiales
+            for (let i = 0; i < 24; i++) {
+                const ang = (i / 24) * Math.PI * 2;
+                const vane = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.55, 0.04), MATS.castIron);
+                vane.position.set(0.13, Math.cos(ang) * 1.18, Math.sin(ang) * 1.18);
+                vane.rotation.x = ang;
+                discGrp.add(vane);
+            }
+            registerPart('brake_disc', discGrp, new THREE.Vector3(0.4, 0, 0));
+            animRefs.brakeDisc = discGrp;
+
+            // 3. Pastillas de Freno (Interior y Exterior)
+            const padsGrp = new THREE.Group();
+            const padOuter = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.95), MATS.padFriction);
+            padOuter.position.set(0.36, 0.75, 0.85);
+            padOuter.rotation.x = -0.65;
+            const padInner = padOuter.clone();
+            padInner.position.set(-0.10, 0.75, 0.85);
+            padsGrp.add(padOuter, padInner);
+            registerPart('brake_pads', padsGrp, new THREE.Vector3(0.9, 0.7, 0.7));
+            animRefs.padOuter = padOuter;
+            animRefs.padInner = padInner;
+
+            // 4. Pistón Hidráulico
+            const pistonGrp = new THREE.Group();
+            const pistonMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.28, 24), MATS.steelBright);
+            pistonMesh.rotation.z = Math.PI / 2;
+            pistonMesh.position.set(-0.28, 0.75, 0.85);
+            pistonMesh.rotation.x = -0.65;
+            pistonGrp.add(pistonMesh);
+            registerPart('brake_piston', pistonGrp, new THREE.Vector3(-0.7, 0.8, 0.8));
+            animRefs.brakePiston = pistonMesh;
+
+            // 5. Mordaza de Freno Flotante (Caliper)
+            const caliperGrp = new THREE.Group();
+            const caliperBody = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 1.25), MATS.caliperRed);
+            caliperBody.position.set(0.13, 0.82, 0.92);
+            caliperBody.rotation.x = -0.65;
+            caliperGrp.add(caliperBody);
+            registerPart('caliper', caliperGrp, new THREE.Vector3(1.4, 1.1, 1.1));
+            animRefs.caliper = caliperBody;
+        }
+
+        // --- MÓDULO 4: CAJA DE CAMBIOS MANUAL ---
+        function buildGearboxModule() {
+            // 1. Carcasa (Semitransparente estilo corte técnico)
+            const housingGrp = new THREE.Group();
+            const hMat = MATS.aluminum.clone();
+            hMat.transparent = true;
+            hMat.opacity = 0.35;
+            const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.25, 1.1, 24), hMat);
+            bell.rotation.z = Math.PI / 2;
+            bell.position.x = -1.6;
+            const mainBox = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 1.5), hMat);
+            mainBox.position.x = 0.1;
+            housingGrp.add(bell, mainBox);
+            registerPart('gearbox_housing', housingGrp, new THREE.Vector3(0, 1.6, 0));
+
+            // 2. Eje Primario
+            const inShaftGrp = new THREE.Group();
+            const shaft1 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.2, 16), MATS.steelBright);
+            shaft1.rotation.z = Math.PI / 2;
+            shaft1.position.set(-0.4, 0.35, 0);
+            inShaftGrp.add(shaft1);
+            registerPart('input_shaft', inShaftGrp, new THREE.Vector3(-1.3, 0.5, 0));
+
+            // 3. Tren de Engranajes Helicoidales
+            const gearsGrp = new THREE.Group();
+            const ratios = [0.55, 0.46, 0.38, 0.30, 0.24];
+            animRefs.gearsTop = [];
+            animRefs.gearsBot = [];
+
+            ratios.forEach((r, idx) => {
+                const xPos = -0.8 + idx * 0.45;
+                const gTop = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.18, 24), MATS.steelDark);
+                gTop.rotation.z = Math.PI / 2;
+                gTop.position.set(xPos, 0.35, 0);
+
+                const rBot = 0.85 - r;
+                const gBot = new THREE.Mesh(new THREE.CylinderGeometry(rBot, rBot, 0.18, 24), MATS.steelBright);
+                gBot.rotation.z = Math.PI / 2;
+                gBot.position.set(xPos, -0.35, 0);
+
+                gearsGrp.add(gTop, gBot);
+                animRefs.gearsTop.push(gTop);
+                animRefs.gearsBot.push(gBot);
+            });
+            registerPart('gear_sets', gearsGrp, new THREE.Vector3(0, 0.2, 1.3));
+
+            // 4. Sincronizadores y Horquillas
+            const syncGrp = new THREE.Group();
+            [-0.58, 0.32].forEach(xPos => {
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.16, 20), MATS.bronze);
+                ring.rotation.z = Math.PI / 2;
+                ring.position.set(xPos, -0.35, 0);
+                const fork = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.12), MATS.caliperRed);
+                fork.position.set(xPos, 0.05, 0);
+                syncGrp.add(ring, fork);
+            });
+            registerPart('synchronizers', syncGrp, new THREE.Vector3(0, 1.1, -1.2));
+
+            // 5. Grupo Diferencial
+            const diffGrp = new THREE.Group();
+            const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.16, 28), MATS.castIron);
+            crown.rotation.x = Math.PI / 2;
+            crown.position.set(1.15, -0.45, 0);
+            const axleOut = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 16), MATS.steelBright);
+            axleOut.rotation.x = Math.PI / 2;
+            axleOut.position.set(1.15, -0.45, 0);
+            diffGrp.add(crown, axleOut);
+            registerPart('differential', diffGrp, new THREE.Vector3(1.5, -0.6, 0));
+            animRefs.differential = diffGrp;
+        }
+
+        // --- MÓDULO 5: SISTEMA DE SUSPENSIÓN MCPHERSON ---
+        function buildSuspensionModule() {
+            // 1. Copela Superior
+            const mountGrp = new THREE.Group();
+            const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.14, 24), MATS.rubber);
+            plate.position.set(0, 1.55, 0);
+            mountGrp.add(plate);
+            registerPart('strut_mount', mountGrp, new THREE.Vector3(0, 1.5, 0));
+
+            // 2. Resorte Helicoidal
+            const springGrp = new THREE.Group();
+            const springGroupInner = new THREE.Group();
+            for (let i = 0; i < 7; i++) {
+                const coil = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 12, 28), MATS.springBlue);
+                coil.rotation.x = Math.PI / 2 + 0.12;
+                coil.position.y = 0.25 + i * 0.19;
+                springGroupInner.add(coil);
+            }
+            springGrp.add(springGroupInner);
+            registerPart('coil_spring', springGrp, new THREE.Vector3(-1.2, 0.8, 0));
+            animRefs.coilSpring = springGroupInner;
+
+            // 3. Amortiguador Hidráulico
+            const shockGrp = new THREE.Group();
+            const bodyTube = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.25, 20), MATS.steelDark);
+            bodyTube.position.y = 0.2;
+            const pistonRod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 16), MATS.steelBright);
+            pistonRod.position.y = 1.05;
+            shockGrp.add(bodyTube, pistonRod);
+            registerPart('shock_absorber', shockGrp, new THREE.Vector3(0, 0.4, 0));
+
+            // 4. Mangueta
+            const knuckleGrp = new THREE.Group();
+            const knuckleBody = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.75, 0.45), MATS.castIron);
+            knuckleBody.position.set(0.1, -0.55, 0);
+            const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.4, 20), MATS.steelBright);
+            spindle.rotation.z = Math.PI / 2;
+            spindle.position.set(0.35, -0.55, 0);
+            knuckleGrp.add(knuckleBody, spindle);
+            registerPart('steering_knuckle', knuckleGrp, new THREE.Vector3(1.2, -0.3, 0));
+
+            // 5. Brazo Oscilante Inferior
+            const armGrp = new THREE.Group();
+            const armMain = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.65), MATS.steelDark);
+            armMain.position.set(-0.45, -0.95, 0);
+            const bush1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 16), MATS.rubber);
+            bush1.position.set(-1.0, -0.95, 0.25);
+            const bush2 = bush1.clone();
+            bush2.position.z = -0.25;
+            armGrp.add(armMain, bush1, bush2);
+            registerPart('control_arm', armGrp, new THREE.Vector3(-1.3, -0.9, 0));
+            animRefs.suspLower = [knuckleGrp, armGrp];
+        }
+
+        // ============================================================================
+        // 5. GESTIÓN DE MÓDULOS Y ÁRBOL DE PIEZAS
+        // ============================================================================
+        function loadModule(moduleKey) {
+            currentModuleKey = moduleKey;
+            selectedPartKey = null;
+            hoveredPartKey = null;
+            removedParts.clear();
+            guidedStepIndex = 0;
+            currentQuizIndex = 0;
+            quizScore = 0;
+            isBraking = false;
+            brakeHeat = 0;
+            explodeFactor = 0;
+            document.getElementById('explode-slider').value = 0;
+            document.getElementById('explode-val').textContent = '0%';
+
+            // Limpiar escena anterior
+            while (activeModuleGroup.children.length > 0) {
+                activeModuleGroup.remove(activeModuleGroup.children[0]);
+            }
+            partObjects = {};
+            animRefs = {};
+
+            // Construir módulo seleccionado
+            if (moduleKey === 'vehicle') buildVehicleModule();
+            else if (moduleKey === 'engine') buildEngineModule();
+            else if (moduleKey === 'brakes') buildBrakesModule();
+            else if (moduleKey === 'gearbox') buildGearboxModule();
+            else if (moduleKey === 'suspension') buildSuspensionModule();
+
+            // Mostrar botón especial de pedal de freno si estamos en sistema de frenos
+            const brakeBtn = document.getElementById('btn-brake-pedal');
+            brakeBtn.style.display = (moduleKey === 'brakes') ? 'inline-block' : 'none';
+            brakeBtn.classList.remove('active');
+
+            // Aplicar estado wireframe si está activo
+            applyWireframeState();
+
+            // Actualizar HUD y paneles
+            const modData = AUTOMOTIVE_DB[moduleKey];
+            document.getElementById('hud-module-name').textContent = modData.name.toUpperCase();
+            renderPartsTree();
+            resetTechSheet();
+            updateModeUI();
+        }
+
+        function renderPartsTree() {
+            const container = document.getElementById('parts-list-container');
+            container.innerHTML = '';
+            const parts = AUTOMOTIVE_DB[currentModuleKey].parts;
+            const keys = Object.keys(parts);
+            document.getElementById('parts-count').textContent = `${keys.length} PIEZAS`;
+
+            keys.forEach(key => {
+                const part = parts[key];
+                const div = document.createElement('div');
+                div.className = 'part-item';
+                if (selectedPartKey === key) div.classList.add('selected');
+                if (removedParts.has(key)) div.classList.add('removed');
+                div.dataset.partKey = key;
+                div.innerHTML = `<span>${part.name}</span><span style="font-family:var(--font-mono); font-size:10px;">${part.id}</span>`;
+                div.addEventListener('click', () => handlePartInteraction(key));
+                container.appendChild(div);
+            });
+        }
+
+        // ============================================================================
+        // 6. INTERACCIÓN CON PIEZAS Y FICHAS TÉCNICAS
+        // ============================================================================
+        function selectPart(partKey) {
+            selectedPartKey = partKey;
+            renderPartsTree();
+            updateHighlights();
+
+            const partData = AUTOMOTIVE_DB[currentModuleKey].parts[partKey];
+            if (!partData) return;
+
+            document.getElementById('tech-code').textContent = `ID-COMPONENTE: ${partData.id}`;
+            document.getElementById('tech-name').textContent = partData.name;
+            document.getElementById('tech-desc').textContent = partData.desc;
+            document.getElementById('tech-body').style.display = 'flex';
+
+            document.getElementById('tech-function').textContent = partData.func;
+            document.getElementById('tech-location').textContent = partData.location;
+            document.getElementById('tech-connections').textContent = partData.connections;
+            document.getElementById('tech-material').textContent = partData.material;
+            document.getElementById('tech-tolerance').textContent = partData.tolerance;
+            document.getElementById('tech-torque').textContent = partData.torque;
+            document.getElementById('tech-maint').textContent = partData.maint;
+
+            const faultsEl = document.getElementById('tech-faults');
+            faultsEl.innerHTML = '';
+            partData.faults.forEach(f => {
+                const li = document.createElement('li');
+                li.textContent = f;
+                faultsEl.appendChild(li);
+            });
+        }
+
+        function resetTechSheet() {
+            document.getElementById('tech-code').textContent = 'ID-COMPONENTE: SELECT_PART';
+            document.getElementById('tech-name').textContent = 'Selecciona un Componente';
+            document.getElementById('tech-desc').textContent = 'Haz clic en cualquier pieza del modelo 3D o selecciónala desde el árbol de componentes izquierdo para inspeccionar su ficha técnica de ingeniería.';
+            document.getElementById('tech-body').style.display = 'none';
+        }
+
+        function updateHighlights() {
+            const modData = AUTOMOTIVE_DB[currentModuleKey];
+            let targetGuidedPart = null;
+
+            if (currentMode === 'disassemble') {
+                targetGuidedPart = modData.disassemblyOrder[guidedStepIndex];
+            } else if (currentMode === 'assemble') {
+                const revOrder = [...modData.disassemblyOrder].reverse();
+                targetGuidedPart = revOrder[guidedStepIndex];
+            }
+
+            Object.keys(partObjects).forEach(key => {
+                const obj = partObjects[key];
+                obj.meshes.forEach(mesh => {
+                    // Restaurar base
+                    mesh.material.emissive.setHex(0x000000);
+
+                    if (key === targetGuidedPart) {
+                        // Resaltar pieza objetivo en modo guiado
+                        mesh.material.emissive.setHex(0x006644);
+                    } else if (key === selectedPartKey) {
+                        mesh.material.emissive.setHex(0x005588);
+                    } else if (key === hoveredPartKey) {
+                        mesh.material.emissive.setHex(0x223344);
+                    }
+                });
+            });
+        }
+
+        // ============================================================================
+        // 7. MODOS DE APRENDIZAJE (EXPLORACIÓN, DESMONTAJE, MONTAJE, QUIZ)
+        // ============================================================================
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            const modeLabels = {
+                explore: 'EXPLORACIÓN LIBRE',
+                disassemble: 'DESMONTAJE GUIADO',
+                assemble: 'MONTAJE GUIADO',
+                quiz: 'AUTOEVALUACIÓN TÉCNICA'
+            };
+            document.getElementById('hud-mode-name').textContent = modeLabels[mode];
+
+            // Preparar estado según modo
+            const order = AUTOMOTIVE_DB[currentModuleKey].disassemblyOrder;
+            removedParts.clear();
+            guidedStepIndex = 0;
+            currentQuizIndex = 0;
+            quizScore = 0;
+
+            if (mode === 'assemble') {
+                // Ocultar todas las piezas para montarlas una a una
+                order.forEach(k => {
+                    removedParts.add(k);
+                    if (partObjects[k]) partObjects[k].group.visible = false;
+                });
+            } else {
+                // Mostrar todas las piezas
+                order.forEach(k => {
+                    if (partObjects[k]) partObjects[k].group.visible = true;
+                });
+            }
+
+            renderPartsTree();
+            updateModeUI();
+            updateHighlights();
+        }
+
+        function handlePartInteraction(partKey) {
+            selectPart(partKey);
+            const modData = AUTOMOTIVE_DB[currentModuleKey];
+
+            if (currentMode === 'disassemble') {
+                const order = modData.disassemblyOrder;
+                const expectedKey = order[guidedStepIndex];
+                if (partKey === expectedKey) {
+                    removedParts.add(partKey);
+                    if (partObjects[partKey]) partObjects[partKey].group.visible = false;
+                    guidedStepIndex++;
+                    renderPartsTree();
+                    updateModeUI();
+                    updateHighlights();
+                } else {
+                    flashGuidedError(`Orden incorrecto. Primero debes retirar: ${modData.parts[expectedKey].name}`);
+                }
+            } else if (currentMode === 'assemble') {
+                const revOrder = [...modData.disassemblyOrder].reverse();
+                const expectedKey = revOrder[guidedStepIndex];
+                if (partKey === expectedKey) {
+                    removedParts.delete(partKey);
+                    if (partObjects[partKey]) partObjects[partKey].group.visible = true;
+                    guidedStepIndex++;
+                    renderPartsTree();
+                    updateModeUI();
+                    updateHighlights();
+                } else {
+                    flashGuidedError(`Secuencia incorrecta. Primero debes instalar: ${modData.parts[expectedKey].name}`);
+                }
+            }
+        }
+
+        function flashGuidedError(msg) {
+            const textEl = document.getElementById('guided-text');
+            const orig = textEl.innerHTML;
+            textEl.innerHTML = `<span style="color:var(--accent-orange); font-weight:bold;">⚠️ ${msg}</span>`;
+            setTimeout(() => {
+                updateModeUI();
+            }, 2200);
+        }
+
+        function updateModeUI() {
+            const overlay = document.getElementById('guided-overlay');
+            const badge = document.getElementById('guided-badge');
+            const counter = document.getElementById('guided-step-counter');
+            const progress = document.getElementById('guided-progress');
+            const text = document.getElementById('guided-text');
+            const quizBox = document.getElementById('quiz-container');
+
+            if (currentMode === 'explore') {
+                overlay.classList.remove('visible');
+                return;
+            }
+
+            overlay.classList.add('visible');
+            quizBox.style.display = 'none';
+
+            const modData = AUTOMOTIVE_DB[currentModuleKey];
+
+            if (currentMode === 'disassemble') {
+                const order = modData.disassemblyOrder;
+                badge.textContent = 'DESMONTAJE PASO A PASO';
+                if (guidedStepIndex >= order.length) {
+                    counter.textContent = 'COMPLETADO';
+                    progress.style.width = '100%';
+                    text.innerHTML = '✅ <strong>¡Desmontaje completado con éxito!</strong> Todas las piezas fueron retiradas siguiendo el manual de taller.';
+                } else {
+                    const targetPart = modData.parts[order[guidedStepIndex]];
+                    counter.textContent = `PASO ${guidedStepIndex + 1}/${order.length}`;
+                    progress.style.width = `${(guidedStepIndex / order.length) * 100}%`;
+                    text.innerHTML = `Retira la siguiente pieza (resaltada en verde) haciendo clic en ella:<br><strong style="color:var(--accent-cyan);">→ ${targetPart.name}</strong>`;
+                }
+            } else if (currentMode === 'assemble') {
+                const revOrder = [...modData.disassemblyOrder].reverse();
+                badge.textContent = 'MONTAJE PASO A PASO';
+                if (guidedStepIndex >= revOrder.length) {
+                    counter.textContent = 'COMPLETADO';
+                    progress.style.width = '100%';
+                    text.innerHTML = '✅ <strong>¡Ensamblaje completado!</strong> Verifica los pares de apriete en las fichas técnicas.';
+                } else {
+                    const targetPart = modData.parts[revOrder[guidedStepIndex]];
+                    counter.textContent = `PASO ${guidedStepIndex + 1}/${revOrder.length}`;
+                    progress.style.width = `${(guidedStepIndex / revOrder.length) * 100}%`;
+                    text.innerHTML = `Instala la siguiente pieza seleccionándola en el árbol izquierdo:<br><strong style="color:var(--accent-green);">→ ${targetPart.name}</strong>`;
+                }
+            } else if (currentMode === 'quiz') {
+                const quizzes = modData.quizzes;
+                badge.textContent = 'AUTOEVALUACIÓN TÉCNICA';
+                if (currentQuizIndex >= quizzes.length) {
+                    counter.textContent = 'RESULTADO';
+                    progress.style.width = '100%';
+                    text.innerHTML = `🏆 <strong>Evaluación Finalizada</strong><br>Puntuación obtenida: <strong>${quizScore} / ${quizzes.length}</strong> respuestas correctas.`;
+                } else {
+                    const qObj = quizzes[currentQuizIndex];
+                    counter.textContent = `PREGUNTA ${currentQuizIndex + 1}/${quizzes.length}`;
+                    progress.style.width = `${(currentQuizIndex / quizzes.length) * 100}%`;
+                    text.textContent = qObj.q;
+                    quizBox.style.display = 'flex';
+                    quizBox.innerHTML = '';
+                    qObj.options.forEach((optText, idx) => {
+                        const btn = document.createElement('button');
+                        btn.className = 'quiz-opt';
+                        btn.textContent = optText;
+                        btn.onclick = () => {
+                            if (idx === qObj.answer) {
+                                btn.classList.add('correct');
+                                quizScore++;
+                            } else {
+                                btn.classList.add('wrong');
+                                quizBox.children[qObj.answer].classList.add('correct');
+                            }
+                            Array.from(quizBox.children).forEach(b => b.disabled = true);
+                            setTimeout(() => {
+                                currentQuizIndex++;
+                                updateModeUI();
+                            }, 1300);
+                        };
+                        quizBox.appendChild(btn);
+                    });
+                }
+            }
+        }
+
+        // ============================================================================
+        // 8. RAYCASTING (SELECCIÓN Y HOVER 3D CON MOUSE)
+        // ============================================================================
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const tooltip = document.getElementById('hover-tooltip');
+        let pointerDownPos = { x: 0, y: 0 };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(activeModuleGroup.children, true);
+            const visibleHit = intersects.find(hit => hit.object.visible && hit.object.parent.visible && hit.object.userData.partKey);
+
+            if (visibleHit) {
+                const pKey = visibleHit.object.userData.partKey;
+                if (hoveredPartKey !== pKey) {
+                    hoveredPartKey = pKey;
+                    updateHighlights();
+                }
+                const partInfo = AUTOMOTIVE_DB[currentModuleKey].parts[pKey];
+                tooltip.style.display = 'block';
+                tooltip.style.left = (e.clientX - rect.left + 14) + 'px';
+                tooltip.style.top = (e.clientY - rect.top + 14) + 'px';
+                tooltip.textContent = `${partInfo.name} [${partInfo.id}]`;
+                canvas.style.cursor = 'pointer';
+            } else {
+                if (hoveredPartKey !== null) {
+                    hoveredPartKey = null;
+                    updateHighlights();
+                }
+                tooltip.style.display = 'none';
+                canvas.style.cursor = 'grab';
+            }
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+            // Evitar seleccionar si el usuario estaba rotando la cámara
+            const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (dist > 5) return;
+
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(activeModuleGroup.children, true);
+            const visibleHit = intersects.find(hit => hit.object.visible && hit.object.parent.visible && hit.object.userData.partKey);
+
+            if (visibleHit) {
+                handlePartInteraction(visibleHit.object.userData.partKey);
+            }
+        });
+
+        // ============================================================================
+        // 9. EVENTOS DE INTERFAZ Y CONTROLES CAD
+        // ============================================================================
+        // Cambio de módulo
+        document.querySelectorAll('.module-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.module-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                loadModule(btn.dataset.module);
+            });
+        });
+
+        // Cambio de modo de aprendizaje
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => setMode(btn.dataset.mode));
+        });
+
+        // Slider vista explosionada
+        const explodeSlider = document.getElementById('explode-slider');
+        explodeSlider.addEventListener('input', (e) => {
+            explodeFactor = parseFloat(e.target.value);
+            document.getElementById('explode-val').textContent = `${Math.round(explodeFactor * 100)}%`;
+            Object.keys(partObjects).forEach(key => {
+                const p = partObjects[key];
+                p.group.position.copy(p.basePos).addScaledVector(p.explodeOffset, explodeFactor);
+            });
+        });
+
+        // Vista Técnica (Wireframe CAD)
+        function applyWireframeState() {
+            activeModuleGroup.traverse(child => {
+                if (child.isMesh) {
+                    child.material.wireframe = isWireframe;
+                }
+            });
+        }
+
+        document.getElementById('btn-wireframe').addEventListener('click', (e) => {
+            isWireframe = !isWireframe;
+            e.target.classList.toggle('active', isWireframe);
+            applyWireframeState();
+        });
+
+        // Toggle Animación
+        document.getElementById('btn-anim').addEventListener('click', (e) => {
+            isAnimating = !isAnimating;
+            e.target.classList.toggle('active', isAnimating);
+            e.target.textContent = isAnimating ? '⚙️ Animación: ON' : '⏸️ Animación: OFF';
+        });
+
+        // Botón Pedal de Freno (Interacción mecánica y térmica)
+        const brakePedalBtn = document.getElementById('btn-brake-pedal');
+        brakePedalBtn.addEventListener('mousedown', () => {
+            isBraking = true;
+            brakePedalBtn.classList.add('active');
+            brakePedalBtn.textContent = '🔥 Frenando (Fricción Activa)';
+        });
+        window.addEventListener('mouseup', () => {
+            if (isBraking) {
+                isBraking = false;
+                brakePedalBtn.classList.remove('active');
+                brakePedalBtn.textContent = '🛑 Pisar Pedal de Freno';
+            }
+        });
+
+        // Centrar Cámara
+        document.getElementById('btn-reset-cam').addEventListener('click', () => {
+            camera.position.set(5.5, 3.8, 6.2);
+            controls.target.set(0, 0, 0);
+            controls.update();
+        });
+
+        // Reiniciar modo guiado
+        document.getElementById('btn-reset-guided').addEventListener('click', () => {
+            setMode(currentMode);
+        });
+
+        // Responsive Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = viewport.clientWidth / viewport.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+        });
+
+        // ============================================================================
+        // 10. BUCLE DE ANIMACIÓN FÍSICA / MECÁNICA EN TIEMPO REAL
+        // ============================================================================
+        const clock = new THREE.Clock();
+        let wheelSpeed = 0.06;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            if (isAnimating) {
+                // Animación Vehículo Completo
+                if (currentModuleKey === 'vehicle' && animRefs.wheels) {
+                    animRefs.wheels.forEach(w => w.rotation.x += 0.04);
+                }
+
+                // Animación Motor 4 Cilindros (Ciclo L4 1-3-4-2)
+                if (currentModuleKey === 'engine' && animRefs.pistons) {
+                    const speed = 5.0;
+                    animRefs.pistons.forEach(p => {
+                        p.mesh.position.y = 0.25 + Math.sin(t * speed + p.phase) * 0.22;
+                    });
+                    if (animRefs.crankshaft) {
+                        animRefs.crankshaft.rotation.z = Math.sin(t * speed) * 0.04;
+                    }
+                }
+
+                // Animación Sistema de Frenos (Giro de disco, apriete de pistón y calentamiento por fricción)
+                if (currentModuleKey === 'brakes' && animRefs.brakeDisc) {
+                    if (isBraking) {
+                        wheelSpeed = Math.max(0.0, wheelSpeed - 0.0025);
+                        if (wheelSpeed > 0.005) {
+                            brakeHeat = Math.min(1.0, brakeHeat + 0.02);
+                        }
+                    } else {
+                        wheelSpeed = Math.min(0.08, wheelSpeed + 0.0015);
+                        brakeHeat = Math.max(0.0, brakeHeat - 0.008);
+                    }
+
+                    animRefs.brakeDisc.rotation.x += wheelSpeed;
+
+                    // Desplazamiento hidráulico de pistón y pastillas
+                    const clampOffset = isBraking ? 0.035 : 0;
+                    if (animRefs.brakePiston) animRefs.brakePiston.position.x = -0.28 + clampOffset;
+                    if (animRefs.padInner) animRefs.padInner.position.x = -0.10 + clampOffset;
+                    if (animRefs.padOuter) animRefs.padOuter.position.x = 0.36 - clampOffset;
+
+                    // Efecto térmico (rojo incandescente en el disco por fricción)
+                    MATS.glowHot.emissive.setRGB(brakeHeat * 0.85, brakeHeat * 0.15, 0);
+                }
+
+                // Animación Caja de Cambios
+                if (currentModuleKey === 'gearbox' && animRefs.gearsTop) {
+                    animRefs.gearsTop.forEach(g => g.rotation.x += 0.05);
+                    animRefs.gearsBot.forEach(g => g.rotation.x -= 0.035);
+                    if (animRefs.differential) animRefs.differential.rotation.z += 0.02;
+                }
+
+                // Animación Suspensión McPherson (Oscilación amortiguada)
+                if (currentModuleKey === 'suspension' && animRefs.coilSpring) {
+                    const bounce = Math.sin(t * 3.0) * 0.12;
+                    animRefs.coilSpring.scale.y = 1 + bounce * 0.6;
+                    animRefs.coilSpring.position.y = bounce * 0.3;
+                    if (animRefs.suspLower) {
+                        animRefs.suspLower.forEach(part => {
+                            part.position.y = bounce * 0.6;
+                        });
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Inicialización
+        loadModule('vehicle');
+        animate();
+    </script>
 </body>
-<script src="./Funciones/app.js"></script>
 </html>
